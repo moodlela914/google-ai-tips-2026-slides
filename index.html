@@ -48,6 +48,8 @@ img{max-width:100%}
 .tbtn:hover{border-color:var(--accent);color:var(--accent)}
 .tbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .tbtn svg{width:16px;height:16px;flex:0 0 auto}
+.view-counter{cursor:default;white-space:nowrap}
+.view-counter b{color:var(--accent);font-weight:900;font-variant-numeric:tabular-nums}
 select.tbtn{appearance:none;padding-right:.7rem;max-width:11.5rem}
 .progress{height:5px;background:var(--surface2);flex:0 0 auto}
 .progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--title));transition:width .35s ease}
@@ -254,6 +256,8 @@ html[data-theme="light"] .dialog-head h3{color:var(--ink)}
  .topbar{gap:.38rem;padding:.4rem .6rem}
  select.tbtn{max-width:7.4rem}
  .tbtn{padding:.36rem .55rem;font-size:.83rem}
+ .view-counter{gap:.3rem;padding:.36rem .5rem;font-size:.8rem}
+ .view-counter svg{width:14px;height:14px}
  .navbtn{padding:.45rem .8rem}
 }
 @media print{
@@ -287,6 +291,7 @@ html[data-theme="light"] .dialog-head h3{color:var(--ink)}
  <button class="tbtn" id="themeBtn" aria-label="切換日夜模式">日間模式</button>
  <button class="tbtn" id="notesBtn" aria-pressed="false" aria-label="講者備忘（N 鍵）">講者備忘</button>
  <button class="tbtn" id="tocBtn" aria-label="目錄（M 鍵）">目錄</button>
+ <span class="tbtn view-counter" id="viewCounter" role="status" aria-label="瀏覽人次載入中" title="瀏覽人次由外部計數服務即時統計"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>瀏覽 <b id="viewCount">—</b> 人次</span></span>
  <button class="tbtn" id="fsBtn" aria-label="全螢幕">全螢幕</button>
 </header>
 <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
@@ -1004,6 +1009,27 @@ stage.addEventListener("touchend",function(e){
   if(dx<0)next();else prev();
  }
 },{passive:true});
+
+/* 瀏覽人次計數器（Abacus 外部計數服務，每次開啟 hit 一次） */
+(function(){
+ var counter=document.getElementById("viewCounter"),countEl=document.getElementById("viewCount");
+ function fail(){
+  countEl.textContent="—";
+  counter.setAttribute("aria-label","瀏覽人次暫時無法載入");
+  counter.title="瀏覽人次暫時無法載入（外部計數服務連線失敗）";
+ }
+ fetch("https://abacus.jasoncameron.dev/hit/hongyan-google-ai-tips-2026-slides/total-views")
+  .then(function(r){if(!r.ok)throw new Error("counter http "+r.status);return r.json();})
+  .then(function(data){
+   var v=data&&data.value;
+   if(typeof v!=="number"||!isFinite(v)||v<0){fail();return;}
+   var formatted=Math.floor(v).toLocaleString("zh-TW");
+   countEl.textContent=formatted;
+   counter.setAttribute("aria-label","瀏覽 "+formatted+" 人次");
+   counter.title="瀏覽人次由外部計數服務即時統計";
+  })
+  .catch(fail);
+})();
 </script>
 </body>
 </html>
